@@ -6,6 +6,9 @@ This file is released under the MIT license. See README-MIT for more information
 #include "AccountService.hpp"
 
 #include "Cryptography/BNetSrpV1.hpp"
+#include "Cryptography/Sha1.hpp"
+#include <algorithm>
+#include <cctype>
 #include "Database/Database.hpp"
 #include "Database/Field.hpp"
 #include "Server/AccountMgr.h"
@@ -21,12 +24,6 @@ namespace AscEmu::Accounts
         std::string fieldString(Field const& field)
         {
             return field.asCString() != nullptr ? field.asCString() : "";
-        }
-
-        // the classic credential: SHA1 of "NAME:PASSWORD" in upper case, hashed by the database
-        std::string classicPasswordSource(const std::string& name, const std::string& password)
-        {
-            return sLogonSQL->escapeString(name + ":" + password);
         }
 
         bool getAccountId(const std::string& name, uint32_t& id)
@@ -68,6 +65,29 @@ namespace AscEmu::Accounts
         return "unknown";
     }
 
+    std::string classicPasswordHash(const std::string& name, const std::string& password)
+    {
+        // SHA1 of UPPER(name:password); matches the old SQL SHA1(UPPER('name:password'))
+        std::string source = name + ":" + password;
+        std::transform(source.begin(), source.end(), source.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+
+        Sha1Hash sha;
+        sha.updateData(source);
+        sha.finalize();
+
+        const uint8_t* digest = sha.getDigest();
+        static const char hex[] = "0123456789ABCDEF";
+        std::string out;
+        out.reserve(SHA_DIGEST_LENGTH * 2);
+        for (int i = 0; i < SHA_DIGEST_LENGTH; ++i)
+        {
+            out.push_back(hex[digest[i] >> 4]);
+            out.push_back(hex[digest[i] & 0x0F]);
+        }
+        return out;
+    }
+
     Result createAccount(const std::string& name, const std::string& password, const std::string& email)
     {
         if (!sLogonSQL)
@@ -84,7 +104,7 @@ namespace AscEmu::Accounts
 
         std::stringstream query;
         query << "INSERT INTO `accounts` (`acc_name`, `encrypted_password`, `srp_salt`, `srp_verifier`, `banned`, `email`, `flags`, `banreason`) VALUES ('"
-              << sLogonSQL->escapeString(name) << "', SHA(UPPER('" << classicPasswordSource(name, password) << "')), '"
+              << sLogonSQL->escapeString(name) << "', '" << classicPasswordHash(name, password) << "', '"
               << sLogonSQL->escapeString(saltHex) << "', '" << sLogonSQL->escapeString(verifierHex) << "', '0', '"
               << sLogonSQL->escapeString(email) << "', '" << NEW_ACCOUNT_EXPANSION_FLAGS << "', '')";
         if (!sLogonSQL->waitExecuteNA(query.str().c_str()))
@@ -115,7 +135,7 @@ namespace AscEmu::Accounts
             return Result::CredentialsError;
 
         std::stringstream query;
-        query << "UPDATE `accounts` SET `encrypted_password` = SHA(UPPER('" << classicPasswordSource(storedName, password) << "')), `srp_salt` = '"
+        query << "UPDATE `accounts` SET `encrypted_password` = '" << classicPasswordHash(storedName, password) << "', `srp_salt` = '"
               << sLogonSQL->escapeString(saltHex) << "', `srp_verifier` = '" << sLogonSQL->escapeString(verifierHex) << "' WHERE `id` = " << accountId;
         if (!sLogonSQL->waitExecuteNA(query.str().c_str()))
             return Result::DatabaseError;
@@ -133,7 +153,7 @@ namespace AscEmu::Accounts
         if (!getAccountId(name, accountId))
             return Result::NotFound;
 
-        auto match = sLogonSQL->query("SELECT id FROM accounts WHERE id = %u AND encrypted_password = SHA(UPPER('%s'))", accountId, classicPasswordSource(name, oldPassword).c_str());
+        auto match = sLogonSQL->query("SELECT id FROM accounts WHERE id = %u AND encrypted_password = '%s'", accountId, classicPasswordHash(name, oldPassword).c_str());
         if (!match)
             return Result::WrongPassword;
 

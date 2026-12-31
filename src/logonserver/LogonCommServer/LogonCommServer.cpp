@@ -543,11 +543,8 @@ void LogonCommServerSocket::HandleTestConsoleLogin(WorldPacket & recvData)
 
     m_logAccountId = pAccount->AccountId;
 
-    std::string pass;
-    pass.assign(accountname);
-    pass.push_back(':');
-    pass.append(password);
-    auto checkPassQuery = sLogonSQL->query("SELECT acc_name, encrypted_password FROM accounts WHERE encrypted_password = SHA(UPPER('%s')) AND acc_name = '%s'", pass.c_str(), accountname.c_str());
+    const std::string passHash = AscEmu::Accounts::classicPasswordHash(accountname, password);
+    auto checkPassQuery = sLogonSQL->query("SELECT acc_name, encrypted_password FROM accounts WHERE encrypted_password = '%s' AND acc_name = '%s'", passHash.c_str(), accountname.c_str());
     if (!checkPassQuery)
     {
         data << uint32_t(0);

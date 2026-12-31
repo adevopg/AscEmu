@@ -26,6 +26,10 @@ namespace AscEmu::Accounts
 
     [[nodiscard]] const char* describe(Result result);
 
+    // SHA1(UPPER(name:password)) as uppercase hex: the classic encrypted_password, computed in
+    // C++ so account operations do not depend on a SQL SHA1() function (absent on newer MySQL).
+    [[nodiscard]] std::string classicPasswordHash(const std::string& name, const std::string& password);
+
     Result createAccount(const std::string& name, const std::string& password, const std::string& email);
 
     // Sets both credentials of the account.
