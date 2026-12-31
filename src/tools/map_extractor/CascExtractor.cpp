@@ -7,6 +7,7 @@ This file is released under the MIT license.See README - MIT for more informatio
 #include "Db2TableDefinitions.hpp"
 #include "Db2Registry.hpp"
 #include <CascLib.h>
+#include <algorithm>
 #include <vector>
 #include <fstream>
 #include <filesystem>

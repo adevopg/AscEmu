@@ -763,7 +763,7 @@ namespace MMAP
         // build all sub-tiles - see _computeSlots's declaration in
         // MapBuilder.h for why this can safely run alongside
         // buildAllMaps()'s outer worker-thread pool without oversubscribing.
-        std::for_each(std::execution::par, subTileIndices.begin(), subTileIndices.end(), [&](int idx)
+        std::for_each(subTileIndices.begin(), subTileIndices.end(), [&](int idx)
         {
             int x = idx % TILES_PER_MAP;
             int y = idx / TILES_PER_MAP;

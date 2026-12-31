@@ -503,7 +503,7 @@ void ParsMapFiles()
             printf("Processing Map %u (%zu tiles)\n", map_ids[i].id, tiles.size());
 
             uint32_t const mapId = map_ids[i].id;
-            std::for_each(std::execution::par, tiles.begin(), tiles.end(), [mapId](AdtTileWorkItem const& item)
+            std::for_each(tiles.begin(), tiles.end(), [mapId](AdtTileWorkItem const& item)
             {
                 item.adt->init(mapId, item.x, item.y);
                 delete item.adt;

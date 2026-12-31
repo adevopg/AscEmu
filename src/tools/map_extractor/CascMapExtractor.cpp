@@ -307,7 +307,7 @@ bool extractMapsFromCasc(mpqlib::CascStorage const& storage, mpqlib::ClientVersi
     size_t const total = workItems.size();
     size_t const reportInterval = std::max<size_t>(1, total / 100);
 
-    std::for_each(std::execution::par, workItems.begin(), workItems.end(), [&](TileWorkItem const& item)
+    std::for_each(workItems.begin(), workItems.end(), [&](TileWorkItem const& item)
     {
         try
         {

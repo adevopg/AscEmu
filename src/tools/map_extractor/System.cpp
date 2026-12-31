@@ -1473,7 +1473,7 @@ void ExtractMapsFromMpq(uint32_t build)
     size_t const total = workItems.size();
     size_t const reportInterval = std::max<size_t>(1, total / 100);
 
-    std::for_each(std::execution::par, workItems.begin(), workItems.end(), [build, &tilesCompleted, &progressMutex, total, reportInterval](MapTileWorkItem const& item)
+    std::for_each(workItems.begin(), workItems.end(), [build, &tilesCompleted, &progressMutex, total, reportInterval](MapTileWorkItem const& item)
     {
         // ChunkNode::as<T>() throws instead of asserting when a chunk's
         // byte-scan match turns out too small for the struct requested -
